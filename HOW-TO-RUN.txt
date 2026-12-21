@@ -1,0 +1,52 @@
+STUDYPARTNER - ONE CLICK SETUP
+==============================
+
+Install once: Java 21, Node.js, Python 3.10+, PostgreSQL (keep it running).
+
+1. Double-click  Start-StudyPartner.bat
+   - First run: enter your PostgreSQL password (saved locally).
+   - First run: paste a FREE Gemini key (https://aistudio.google.com/apikey)
+     or press Enter to skip.
+   - First run: log in on the website, open Devices, click
+     "Generate pairing code" and paste the code in the black window.
+   - Dashboard opens at http://localhost:5173
+
+2. Study normally. The dashboard shows:
+   - RIGHT NOW card: your current app/window, live timer, detected subject
+     (updates every 2 seconds). Shows IDLE / PAUSED / TRACKER OFFLINE too.
+   - EVERYTHING THE TRACKER SEES: a full, searchable log of every window the
+     tracker records (time range, app, category, title, duration, subject),
+     the same as the tracker's own console. Filter by category / today /
+     all time. Long stays in one window are shown as one row.
+   - AUTO-GENERATED NOTES panel: shows whether auto notes are working,
+     how much new activity is collected, the last check result, and links
+     to the latest auto notes. "Check now" runs it immediately.
+
+3. Auto notes (written to My Notes):
+   - WITH a free Gemini key: "AI Notes: <topic>" - Gemini works out WHAT you
+     are studying from your window titles and writes/extends notes.
+   - WITHOUT a key: a plain "Study Log: <date>" note lists what you did, so
+     you always get something. Add a key any time with Set-Gemini-Key.bat.
+   - Notes are editable (headings, lists, checklists, code, images) and
+     "Improve with Gemini" can add summaries, quizzes and flashcards.
+   - Checks run every 2 minutes once about 2 minutes of new activity has
+     been collected (at most one AI call per 5 minutes).
+
+Privacy: AI notes send window titles (not screenshots) to Google's Gemini
+API. To switch automatic notes off, set AUTONOTES_ENABLED=false in
+studypartner-config.bat (add a line:  set AUTONOTES_ENABLED=false ).
+
+Stop everything:   Stop-StudyPartner.bat
+Change AI key:     Set-Gemini-Key.bat
+Re-link device:    Pair-Device.bat   (if you see "token rejected")
+
+Auto-start at login: Win+R -> shell:startup -> put a shortcut to
+Start-StudyPartner.bat there.
+
+APPS (Windows installer + Android APK)
+--------------------------------------
+Both are built for free by GitHub. See README.md > "Get the apps".
+  1. New GitHub repository, upload this folder.
+  2. Actions > "Build apps" > Run workflow.
+  3. Download StudyPartner-Setup.exe and StudyPartner.apk from Releases.
+The apps use your cloud server; the .bat files above use your PC.

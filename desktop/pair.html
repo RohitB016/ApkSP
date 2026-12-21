@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { font-family: Segoe UI, sans-serif; padding: 24px; }
+    input { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; margin: 12px 0; }
+    button { padding: 10px 20px; font-size: 15px; background: #1a5cff; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+    #msg { margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <h3>Pair this PC</h3>
+  <div>On the website open <b>Devices &gt; Generate pairing code</b>, then type the code here.</div>
+  <input id="code" placeholder="Pairing code" autofocus />
+  <button id="go">Pair</button>
+  <div id="msg"></div>
+  <script>
+    const msg = document.getElementById('msg')
+    document.getElementById('go').onclick = async () => {
+      msg.textContent = 'Pairing... the server can take a minute to wake up.'
+      const r = await window.sp.pair(document.getElementById('code').value)
+      if (r.ok) { msg.textContent = 'Paired. Tracking is on.'; setTimeout(() => window.close(), 1500) }
+      else msg.textContent = r.error
+    }
+  </script>
+</body>
+</html>

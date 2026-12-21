@@ -1,0 +1,34 @@
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+**/application-local.properties
+
+# Java / Maven
+**/target/
+
+# Node / React
+**/node_modules/
+**/dist/
+
+# Python
+**/__pycache__/
+**/*.py[cod]
+**/venv/
+**/.venv/
+
+# Local databases and logs
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/*.log
+
+# Device credentials
+**/device_token.json
+
+studypartner-config.bat
+studypartner-config.bat.tmp
+
+**/smoke-data/
+*.apk

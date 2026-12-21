@@ -1,0 +1,151 @@
+name: Build apps (Windows installer + Android APK)
+
+# Free: GitHub Actions is free for public repositories (and has free minutes for private ones).
+# Run it from the "Actions" tab: Build apps > Run workflow. Download the results from the
+# repository's "Releases" page (or from the run's "Artifacts").
+on:
+  workflow_dispatch:
+    inputs:
+      frontend_url:
+        description: "Your website address (Vercel), no trailing slash"
+        required: true
+        default: "https://study-plan-kohl.vercel.app"
+      backend_url:
+        description: "Your server address (Render), no trailing slash, no /api"
+        required: true
+        default: "https://studyfp.onrender.com"
+      publish_release:
+        description: "Also publish both files on the Releases page"
+        type: boolean
+        default: true
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  FRONTEND_URL: ${{ inputs.frontend_url || 'https://study-plan-kohl.vercel.app' }}
+  BACKEND_URL: ${{ inputs.backend_url || 'https://studyfp.onrender.com' }}
+
+jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build tracker.exe
+        working-directory: activity-monitor
+        run: |
+          pip install pyinstaller pywin32 psutil
+          pyinstaller --onefile --noconsole --name tracker tracker_entry.py
+          New-Item -ItemType Directory -Force ../desktop/resources | Out-Null
+          Copy-Item dist/tracker.exe ../desktop/resources/tracker.exe
+
+      - name: Smoke-test tracker.exe (does the packaged tracker start and stop cleanly?)
+        shell: pwsh
+        run: |
+          $data = Join-Path $PWD "smoke-data"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          $env:STUDYPARTNER_DATA_DIR = $data
+          $env:STUDYPARTNER_API_BASE_URL = "http://127.0.0.1:9"
+          $p = Start-Process -FilePath "activity-monitor/dist/tracker.exe" -PassThru
+          Start-Sleep -Seconds 12
+          $log = Join-Path $data "background_tracker.log"
+          if (-not (Test-Path $log)) { throw "tracker.exe did not start (no log file was written)" }
+          Get-Content $log
+          if (-not (Select-String -Path $log -Pattern "Background tracker started" -Quiet)) { throw "tracker.exe started but did not reach its main loop" }
+          New-Item -ItemType File -Force (Join-Path $data "stop_tracker") | Out-Null
+          if (-not $p.WaitForExit(40000)) { $p.Kill(); throw "tracker.exe ignored the stop request" }
+          Write-Host "tracker.exe started and stopped cleanly"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Write the server addresses into the app
+        shell: pwsh
+        run: |
+          $cfg = @{ frontendUrl = $env:FRONTEND_URL; backendUrl = $env:BACKEND_URL } | ConvertTo-Json
+          [System.IO.File]::WriteAllText("$PWD/desktop/config.json", $cfg, (New-Object System.Text.UTF8Encoding $false))
+          Get-Content desktop/config.json
+
+      - name: Build installer
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm ci
+          npm run dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StudyPartner-Windows-installer
+          path: desktop/dist/StudyPartner-Setup.exe
+          if-no-files-found: error
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Build APK
+        working-directory: android
+        run: >
+          gradle assembleDebug --no-daemon
+          -PfrontendUrl="$FRONTEND_URL"
+          -PbackendUrl="$BACKEND_URL"
+          -PappVersionCode=${{ github.run_number }}
+          -PappVersionName="2.${{ github.run_number }}"
+
+      - name: Name the file
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk StudyPartner.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StudyPartner-Android-APK
+          path: StudyPartner.apk
+          if-no-files-found: error
+
+  release:
+    name: Publish on the Releases page
+    needs: [windows, android]
+    if: ${{ github.event_name == 'push' || inputs.publish_release }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+
+      - name: Show files
+        run: ls -la files
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('apps-{0}', github.run_number) }}
+          name: StudyPartner apps #${{ github.run_number }}
+          files: files/*
+          body: |
+            **Windows:** download `StudyPartner-Setup.exe` and run it (SmartScreen: More info > Run anyway).
+            **Android:** download `StudyPartner.apk` on your phone and open it (allow "install unknown apps").
+            Website: ${{ env.FRONTEND_URL }} · Server: ${{ env.BACKEND_URL }}

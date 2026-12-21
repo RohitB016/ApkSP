@@ -1,0 +1,41 @@
+{
+  "name": "studypartner-desktop",
+  "productName": "StudyPartner",
+  "version": "1.0.0",
+  "description": "StudyPartner desktop app with built-in activity tracker",
+  "author": "StudyPartner",
+  "main": "main.js",
+  "scripts": {
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.studypartner.desktop",
+    "productName": "StudyPartner",
+    "files": [
+      "main.js",
+      "preload.js",
+      "config.js",
+      "config.json",
+      "pair.html",
+      "tray.png"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/tracker.exe",
+        "to": "tracker.exe"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "StudyPartner-Setup.exe"
+    }
+  }
+}

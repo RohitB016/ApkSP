@@ -1,0 +1,18 @@
+
+{
+  "manifest_version": 3,
+  "name": "StudyPartner Browser Tracker",
+  "version": "1.0.0",
+  "description": "Tracks active browser tab information for personal study analytics.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "StudyPartner Browser Tracker"
+  }
+}
